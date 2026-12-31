@@ -10,7 +10,6 @@ use std::time::Duration;
 use windows::Win32::Media::Audio::*;
 use windows::Win32::System::Com::StructuredStorage::PROPVARIANT;
 use windows::Win32::System::Com::*;
-use windows::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_HIGHEST};
 use windows::Win32::System::Variant::VT_BLOB;
 use windows::Win32::Foundation::{ERROR_TIMEOUT, PROPERTYKEY};
 use windows::core::{GUID, HRESULT, HSTRING, Interface, Ref, Result, implement_decl};
@@ -83,10 +82,6 @@ pub fn run(shared: &Shared, config: &Config, stop: &AtomicBool, report: impl Fn(
     let mut game = Track::new(eRender, String::new());
     game.game_only = config.game_only;
     let mut voice = config.mic.then(|| Track::new(eCapture, config.mic_device.clone()));
-    if config.game_only {
-        // A busy game must not make this late, see `wait`.
-        let _ = unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST) };
-    }
     while !stop.load(Ordering::Relaxed) {
         game.wait();
         if let Some(e) = game.poll() {
