@@ -201,4 +201,11 @@ mod tests {
         assert_eq!(files(), 0, "nothing is left behind");
         std::fs::remove_dir_all(&folder).unwrap();
     }
+    #[test]
+    fn empty_spool_packet_requires_no_write() {
+        let mut calls = 0;
+        write_all_at(&[], 12, |_, _| { calls += 1; Ok(0) }).unwrap();
+        assert_eq!(calls, 0);
+    }
+
 }
