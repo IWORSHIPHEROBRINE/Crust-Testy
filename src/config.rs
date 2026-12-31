@@ -288,6 +288,12 @@ mod tests {
     }
 
     #[test]
+    fn hardware_first_run_defaults_to_720p60() {
+        let config = defaults(Path::new("."));
+        assert_eq!((config.bitrate_mbps, config.fps, config.video_size), (8, 60, Some((1280, 720))));
+    }
+
+    #[test]
     fn first_run_without_hardware_encoder_uses_lightweight_settings() {
         let path = std::env::temp_dir().join(format!("crust-no-chip-{}.txt", std::process::id()));
         let _ = std::fs::remove_file(&path);
