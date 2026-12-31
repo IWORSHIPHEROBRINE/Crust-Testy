@@ -389,4 +389,10 @@ mod tests {
         assert_eq!(parse_size("1280X720"), Ok(Some((1280, 720))));
     }
 
+    #[test]
+    fn video_size_rejects_undersized_dimensions() {
+        assert!(parse_size("254x720").is_err());
+        assert!(parse_size("1280x254").is_err());
+    }
+
 }
