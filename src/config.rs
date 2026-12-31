@@ -359,4 +359,9 @@ mod tests {
         assert_eq!(c.fps, 60);
     }
 
+    #[test]
+    fn hardware_default_uses_eight_megabits() {
+        assert_eq!(defaults(Path::new(".")).bitrate_mbps, 8);
+    }
+
 }
