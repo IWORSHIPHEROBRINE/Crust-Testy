@@ -358,7 +358,9 @@ impl Timer {
         if left > 0 {
             unsafe {
                 SetWaitableTimer(self.0, &-left, 0, None, None, false)?;
-                WaitForSingleObject(self.0, 1000);
+                if WaitForSingleObject(self.0, 1000) == WAIT_FAILED {
+                    return Err(windows::core::Error::from_win32());
+                }
             }
         }
         Ok(())
