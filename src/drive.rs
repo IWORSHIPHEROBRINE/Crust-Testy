@@ -37,6 +37,23 @@ impl Place {
     }
 }
 
+/// Writes a complete packet at a fixed offset, handling short writes without spinning forever.
+fn write_all_at(
+    data: &[u8],
+    start: u64,
+    mut write: impl FnMut(&[u8], u64) -> Result<usize>,
+) -> Result<()> {
+    let mut done = 0;
+    while done < data.len() {
+        let written = write(&data[done..], start + done as u64)?;
+        if written == 0 {
+            return Err(std::io::ErrorKind::WriteZero.into());
+        }
+        done += written;
+    }
+    Ok(())
+}
+
 struct Writer<'a> {
     folder: &'a Path,
     files: Vec<Arc<File>>,
@@ -76,14 +93,7 @@ impl<'a> Writer<'a> {
         }
         let file = self.files.last().unwrap().clone();
         let start = self.size;
-        let mut done = 0;
-        while done < p.data.len() {
-            let written = file.seek_write(&p.data[done..], start + done as u64)?;
-            if written == 0 {
-                return Err(std::io::ErrorKind::WriteZero.into());
-            }
-            done += written;
-        }
+        write_all_at(&p.data, start, |data, offset| file.seek_write(data, offset))?;
         self.size += p.data.len() as u64;
         Ok(Place { file, start, length: p.data.len() })
     }
@@ -132,6 +142,23 @@ pub fn run(shared: &Shared, folder: &Path, stop: &AtomicBool, report: impl Fn(&s
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn short_spool_writes_advance_the_file_offset() {
+        let mut offsets = Vec::new();
+        write_all_at(&[1, 2, 3, 4, 5], 20, |remaining, offset| {
+            offsets.push(offset);
+            Ok(remaining.len().min(2))
+        })
+        .unwrap();
+        assert_eq!(offsets, [20, 22, 24]);
+    }
+
+    #[test]
+    fn zero_length_spool_write_fails_instead_of_spinning() {
+        let error = write_all_at(&[1], 0, |_, _| Ok(0)).unwrap_err();
+        assert_eq!(error.kind(), std::io::ErrorKind::WriteZero);
+    }
     use crate::buffer::{Buffer, VideoFormat};
     use std::sync::Mutex;
 
