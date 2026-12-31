@@ -374,4 +374,9 @@ mod tests {
         assert_eq!(cpu_only_profile(6), (5, 24, (854, 480)));
     }
 
+    #[test]
+    fn cpu_profile_at_seven_threads() {
+        assert_eq!(cpu_only_profile(7), (5, 24, (854, 480)));
+    }
+
 }
