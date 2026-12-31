@@ -92,7 +92,6 @@ fn session(shared: &Shared, config: &Config, stop: &AtomicBool) -> Result<()> {
         let mut have_format = false;
         let screen = refresh_rate();
         let (mut new, mut late, mut refused) = (0, 0, 0);
-        let _ = SetPriorityClass(GetCurrentProcess(), NORMAL_PRIORITY_CLASS);
 
         while !stop.load(Ordering::Relaxed) {
             // If the PC fell behind, skip to the current frame instead of rushing through old ones.
@@ -469,21 +468,6 @@ mod tests {
                 assert!(average < wanted * 1.1, "{average} instead of {wanted} Mbps");
             }
         }
-    }
-
-    #[test]
-    fn runs_before_others_only_when_frames_get_lost() {
-        let mut help = Help::default();
-        let mut five_seconds = |lost| {
-            help.frames += 300;
-            help.lost += lost;
-            help.is_needed(60)
-        };
-        assert!(!five_seconds(0));
-        assert!(!five_seconds(29), "a short hiccup is not enough");
-        assert!(!five_seconds(29), "every 5 seconds count alone");
-        assert!(five_seconds(30));
-        assert!(!five_seconds(300), "only once");
     }
 
     #[test]
