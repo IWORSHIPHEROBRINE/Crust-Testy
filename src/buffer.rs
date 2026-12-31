@@ -227,6 +227,24 @@ mod tests {
     }
 
     #[test]
+    fn full_recording_queue_drops_events_without_blocking_capture() {
+        let (sender, receiver) = std::sync::mpsc::sync_channel(1);
+        let mut b = Buffer::new(5, false);
+        b.start_recording(sender);
+        b.set_format(VideoFormat {
+            width: 2,
+            height: 2,
+            fps: 10,
+            bitrate: 1,
+            hevc: false,
+            header: vec![],
+        });
+        b.push_video(packet(0, true));
+        assert!(matches!(receiver.try_recv(), Ok(Event::Format(_, false))));
+        assert!(matches!(receiver.try_recv(), Err(std::sync::mpsc::TryRecvError::Empty)));
+    }
+
+    #[test]
     fn format_change_drops_audio_from_previous_capture_timeline() {
         let mut b = Buffer::new(5, false);
         let format = |width| VideoFormat {
