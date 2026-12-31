@@ -311,7 +311,8 @@ impl Cpu {
             width: width as usize,
             height: height as usize,
             output_size: unsafe { transform.GetOutputStreamInfo(0)? }.cbSize.max(width * height * 3 / 2),
-            done: Vec::new(),
+            // Reuse a small output batch without repeated growth on the CPU fallback.
+            done: Vec::with_capacity(4),
         })
     }
 
