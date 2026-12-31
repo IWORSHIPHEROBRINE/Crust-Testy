@@ -475,6 +475,21 @@ mod tests {
     }
 
     #[test]
+    fn default_gain_mixes_pcm_with_saturation() {
+        let game: Arc<[u8]> = [0x00, 0x70, 0x00, 0x90].into();
+        let mic: Arc<[u8]> = [0x00, 0x30, 0x00, 0x90].into();
+        let mixed = mix(
+            Packet { pts: 0, key: false, data: game },
+            &mut VecDeque::from([Packet { pts: 0, key: false, data: mic }]),
+            100,
+        );
+        let samples: Vec<i16> = mixed.data.chunks_exact(2)
+            .map(|b| i16::from_le_bytes([b[0], b[1]]))
+            .collect();
+        assert_eq!(samples, [i16::MAX, i16::MIN]);
+    }
+
+    #[test]
     fn non_overlapping_microphone_audio_does_not_copy_game_samples() {
         let data: Arc<[u8]> = vec![9; 1920].into();
         let mic_data: Arc<[u8]> = vec![1; 1920].into();
