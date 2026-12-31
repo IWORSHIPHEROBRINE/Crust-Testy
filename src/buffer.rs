@@ -145,7 +145,6 @@ impl Buffer {
                 Some(_) => {}
             }
         }
-        places.into_inner();
     }
 
     pub fn push_audio(&mut self, s: Sound) {
@@ -204,6 +203,21 @@ mod tests {
         let b = Buffer::new(30, false);
         assert!(b.video.capacity() >= 30 * 60);
         assert!(b.audio.capacity() >= 30 * 50);
+    }
+
+    #[test]
+    fn spool_transfer_reuses_capacity_and_preserves_frame_order() {
+        let mut b = Buffer::new(5, false);
+        for i in 0..4 {
+            b.push_video(packet(i * SECOND, i == 0));
+        }
+        let mut scratch = Vec::with_capacity(8);
+        let capacity = scratch.capacity();
+        b.in_memory_into(&mut scratch);
+        assert_eq!(scratch.iter().map(|p| p.pts).collect::<Vec<_>>(), [0, SECOND, 2 * SECOND, 3 * SECOND]);
+        b.in_memory_into(&mut scratch);
+        assert_eq!(scratch.len(), 4);
+        assert_eq!(scratch.capacity(), capacity);
     }
 
     #[test]
