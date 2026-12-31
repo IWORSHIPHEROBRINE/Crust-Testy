@@ -345,4 +345,12 @@ mod tests {
         assert!(b.snapshot().unwrap().apart);
     }
 
+    #[test]
+    fn non_keyframes_do_not_evict_keyframe_start() {
+        let mut b = Buffer::new(5, false);
+        b.set_format(VideoFormat { width: 2, height: 2, fps: 10, bitrate: 1, hevc: false, header: vec![] });
+        for i in 0..49 { b.push_video(packet(i * SECOND / 10, i == 0)); }
+        assert!(b.snapshot().unwrap().video[0].key);
+    }
+
 }
