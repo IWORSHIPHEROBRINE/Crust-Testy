@@ -620,4 +620,15 @@ mod tests {
         assert!(Arc::ptr_eq(&mixed.data, &data));
     }
 
+    #[test]
+    fn half_gain_is_applied_without_changing_timing() {
+        let pcm = |v: i16| -> Arc<[u8]> { v.to_le_bytes().repeat(2).into() };
+        let game = Packet { pts: 0, key: false, data: pcm(100) };
+        let mic = Packet { pts: 0, key: false, data: pcm(200) };
+        let mixed = mix(game, &mut VecDeque::from([mic]), 50);
+        let samples: Vec<i16> = mixed.data.chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]])).collect();
+        assert_eq!(samples, [200, 200]);
+        assert_eq!(mixed.pts, 0);
+    }
+
 }
