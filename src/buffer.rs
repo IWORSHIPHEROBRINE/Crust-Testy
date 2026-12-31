@@ -353,4 +353,10 @@ mod tests {
         assert!(b.snapshot().unwrap().video[0].key);
     }
 
+    #[test]
+    fn record_queue_capacity_is_bounded() {
+        assert_eq!(RECORD_QUEUE_CAPACITY, 64);
+        assert!(RECORD_QUEUE_CAPACITY < 256);
+    }
+
 }
