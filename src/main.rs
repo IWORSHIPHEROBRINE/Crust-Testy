@@ -34,7 +34,6 @@ use windows::Win32::Foundation::*;
 use windows::Win32::Media::MediaFoundation::{MF_VERSION, MFSTARTUP_FULL, MFShutdown, MFStartup};
 use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, COINIT_MULTITHREADED, CoInitializeEx};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows::Win32::System::ProcessStatus::K32EmptyWorkingSet;
 use windows::Win32::System::Performance::{QueryPerformanceCounter, QueryPerformanceFrequency};
 use windows::Win32::System::Registry::{HKEY_CURRENT_USER, REG_SZ, RegDeleteKeyValueW, RegSetKeyValueW};
 use windows::Win32::System::SystemInformation::{GetLocalTime, GlobalMemoryStatusEx, MEMORYSTATUSEX};
@@ -61,8 +60,6 @@ const QUIT: usize = 5;
 const ON_OFF: usize = 6;
 const SMALL: usize = 7;
 const UPDATE: usize = 8;
-/// The timer that gives back start-up memory.
-const TRIM: usize = 2;
 /// The timer that looks for a new version: right after the start, then every hour, in case it was not possible before.
 const NEWS: usize = 3;
 const NEWS_FIRST: u32 = 2_000;
@@ -570,12 +567,6 @@ extern "system" fn on_message(window: HWND, message: u32, wparam: WPARAM, lparam
         WM_COMMAND => command(window, wparam.0 & 0xFFFF),
         WM_TRAY if lparam.0 as u32 == WM_LBUTTONUP => command(window, SETTINGS),
         WM_TRAY if lparam.0 as u32 == WM_RBUTTONUP => command(window, menu_command(window)),
-        // Once: about 20 MB is used only while the graphics driver and encoder start, so Windows can have it back.
-        // Later it would push the replay itself out of memory.
-        WM_TIMER if wparam.0 == TRIM => unsafe {
-            let _ = KillTimer(Some(window), TRIM);
-            let _ = K32EmptyWorkingSet(GetCurrentProcess());
-        },
         WM_TIMER if wparam.0 == NEWS => {
             unsafe { SetTimer(Some(window), NEWS, NEWS_AGAIN, None) };
             look_for_news();
@@ -692,9 +683,6 @@ fn run(on: bool, show_settings: bool, skip: u32) -> std::result::Result<(), Stri
             SetTimer(Some(hwnd), 1, 3000, None);
         }
         SetTimer(Some(hwnd), NEWS, NEWS_FIRST, None);
-        if on {
-            SetTimer(Some(hwnd), TRIM, 4000, None);
-        }
         if show_settings {
             open_settings();
         }
