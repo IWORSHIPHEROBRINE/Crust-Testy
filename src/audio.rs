@@ -650,4 +650,13 @@ mod tests {
         assert!(mic.is_empty());
     }
 
+    #[test]
+    fn zero_gain_keeps_original_game_allocation() {
+        let data: Arc<[u8]> = vec![11; 1920].into();
+        let game = Packet { pts: 0, key: false, data: data.clone() };
+        let mic = Packet { pts: 0, key: false, data: vec![90; 1920].into() };
+        let mixed = mix(game, &mut VecDeque::from([mic]), 0);
+        assert!(Arc::ptr_eq(&mixed.data, &data));
+    }
+
 }
