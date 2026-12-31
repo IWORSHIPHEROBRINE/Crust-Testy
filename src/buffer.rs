@@ -319,4 +319,11 @@ mod tests {
         assert!(b.snapshot().is_none());
     }
 
+    #[test]
+    fn audio_alone_does_not_create_replay() {
+        let mut b = Buffer::new(5, false);
+        b.push_audio((packet(0, false), None));
+        assert!(b.snapshot().is_none());
+    }
+
 }
