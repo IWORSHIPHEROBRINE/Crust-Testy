@@ -328,8 +328,10 @@ impl Cpu {
         self.turn ^= 1;
         let Some(pts) = self.times[self.turn].take() else { return Ok(true) };
         unsafe {
-            let sample = MFCreateSample()?;
+            // A staging texture may still be busy. Avoid allocating a COM sample
+            // for frames that the nonblocking readback path will drop.
             let Some(buffer) = self.read(&self.copies[self.turn])? else { return Ok(false) };
+            let sample = MFCreateSample()?;
             sample.AddBuffer(&buffer)?;
             sample.SetSampleTime(pts)?;
             sample.SetSampleDuration(duration)?;

@@ -41,9 +41,33 @@ jobs:
         run: cargo test --release --locked
       - name: Release build (64-bit)
         run: cargo build --release --locked
+      - name: Package Windows x64 release
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force artifacts | Out-Null
+          Copy-Item target/release/crust.exe artifacts/crust-windows-x64.exe
+      - name: Upload Windows x64 release
+        uses: actions/upload-artifact@v4
+        with:
+          name: crust-windows-x64
+          path: artifacts/crust-windows-x64.exe
+          if-no-files-found: error
+          retention-days: 30
       - name: Lint (32-bit low-end Windows)
         run: cargo clippy --all-targets --locked --target i686-pc-windows-msvc -- -D clippy::correctness -D clippy::suspicious
       - name: Optimized unit tests (32-bit low-end Windows)
         run: cargo test --release --locked --target i686-pc-windows-msvc
       - name: Release build (32-bit low-end Windows)
         run: cargo build --release --locked --target i686-pc-windows-msvc
+      - name: Package Windows x86 release
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force artifacts | Out-Null
+          Copy-Item target/i686-pc-windows-msvc/release/crust.exe artifacts/crust-windows-x86.exe
+      - name: Upload Windows x86 release
+        uses: actions/upload-artifact@v4
+        with:
+          name: crust-windows-x86
+          path: artifacts/crust-windows-x86.exe
+          if-no-files-found: error
+          retention-days: 30
