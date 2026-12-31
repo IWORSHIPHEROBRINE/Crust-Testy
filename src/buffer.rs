@@ -312,4 +312,11 @@ mod tests {
         assert!(Buffer::new(5, false).snapshot().is_none());
     }
 
+    #[test]
+    fn snapshot_requires_at_least_one_video_frame() {
+        let mut b = Buffer::new(5, false);
+        b.set_format(VideoFormat { width: 640, height: 360, fps: 20, bitrate: 3_000_000, hevc: false, header: vec![1] });
+        assert!(b.snapshot().is_none());
+    }
+
 }
