@@ -631,4 +631,14 @@ mod tests {
         assert_eq!(mixed.pts, 0);
     }
 
+    #[test]
+    fn future_microphone_packet_is_not_consumed() {
+        let game = Packet { pts: 0, key: false, data: vec![0; 1920].into() };
+        let future = Packet { pts: SECOND, key: false, data: vec![1; 1920].into() };
+        let mut mic = VecDeque::from([future]);
+        let _ = mix(game, &mut mic, 100);
+        assert_eq!(mic.len(), 1);
+        assert_eq!(mic[0].pts, SECOND);
+    }
+
 }
