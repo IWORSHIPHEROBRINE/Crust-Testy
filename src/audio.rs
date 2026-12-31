@@ -659,4 +659,13 @@ mod tests {
         assert!(Arc::ptr_eq(&mixed.data, &data));
     }
 
+    #[test]
+    fn microphone_overlap_clamps_to_pcm_limits() {
+        let pcm = |v: i16| -> Arc<[u8]> { v.to_le_bytes().repeat(2).into() };
+        let game = Packet { pts: 0, key: false, data: pcm(i16::MAX) };
+        let mic = Packet { pts: 0, key: false, data: pcm(i16::MAX) };
+        let mixed = mix(game, &mut VecDeque::from([mic]), 100);
+        assert!(mixed.data.chunks_exact(2).all(|b| i16::from_le_bytes([b[0], b[1]]) == i16::MAX));
+    }
+
 }
