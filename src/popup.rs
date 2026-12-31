@@ -215,7 +215,9 @@ pub unsafe fn fill(graphics: *mut GpGraphics, [x, y, w, h]: [f32; 4], round: f32
     }
 }
 
-unsafe fn draw(dc: HDC, dpi: i32, release: &Release, hover: Option<Button>, glass: bool) -> Result<(HBITMAP, SIZE, [(Button, RECT); 2])> {
+type DrawOutput = (HBITMAP, SIZE, [(Button, RECT); 2]);
+
+unsafe fn draw(dc: HDC, dpi: i32, release: &Release, hover: Option<Button>, glass: bool) -> Result<DrawOutput> {
     unsafe {
         let px = |n: i32| (n * dpi / 96) as f32;
         let (left, inner) = (px(PAD), px(WIDTH - 2 * PAD));
