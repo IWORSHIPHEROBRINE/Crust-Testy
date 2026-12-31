@@ -54,7 +54,7 @@ pub fn load(path: &Path, no_chip: bool) -> Result<Config, String> {
     if !path.exists() {
         let mut first = defaults(folder_of(path));
         if no_chip {
-            (first.bitrate_mbps, first.fps, first.video_size) = (10, 30, Some((1280, 720)));
+            (first.bitrate_mbps, first.fps, first.video_size) = (3, 20, Some((640, 360)));
         }
         save(path, &first)?;
     }
@@ -277,7 +277,7 @@ mod tests {
         let path = std::env::temp_dir().join(format!("crust-no-chip-{}.txt", std::process::id()));
         let _ = std::fs::remove_file(&path);
         let config = load(&path, true).unwrap();
-        assert_eq!((config.bitrate_mbps, config.fps, config.video_size), (10, 30, Some((1280, 720))));
+        assert_eq!((config.bitrate_mbps, config.fps, config.video_size), (3, 20, Some((640, 360))));
         std::fs::remove_file(path).unwrap();
     }
 
