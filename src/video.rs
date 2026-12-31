@@ -502,4 +502,12 @@ mod tests {
         let hevc = [0, 0, 0, 1, 0x40, 1, 5, 0, 0, 0, 1, 0x42, 1, 6, 0, 0, 0, 1, 0x44, 1, 7, 0, 0, 1, 0x26, 1, 9];
         assert_eq!(parameter_sets(&hevc, true), hevc[..21]); // VPS, SPS and PPS, not the picture
     }
+    #[test]
+    fn cached_gpu_views_have_a_small_fixed_bound() {
+        assert_eq!(MAX_VIEWS, 8);
+        assert!(MAX_VIEWS >= 2);
+        assert!(MAX_VIEWS <= 8);
+    }
+
+
 }
