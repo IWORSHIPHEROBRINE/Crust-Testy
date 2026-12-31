@@ -233,7 +233,7 @@ impl App {
             self.saving("Saving recording");
         } else {
             self.recording = true;
-            let (sender, events) = mpsc::channel();
+            let (sender, events) = mpsc::sync_channel(64);
             self.shared.lock().unwrap().start_recording(sender);
             let (folder, kind) = self.place("Recording");
             self.write_in_background(move |window| {
