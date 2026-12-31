@@ -216,7 +216,8 @@ pub struct Converter {
 }
 
 /// More textures than Windows should ever rotate through. Past this the old views are let go.
-const MAX_VIEWS: usize = 16;
+// Two capture surfaces and four encoder surfaces are sufficient; keep spare views bounded.
+const MAX_VIEWS: usize = 8;
 
 impl Converter {
     fn new(
