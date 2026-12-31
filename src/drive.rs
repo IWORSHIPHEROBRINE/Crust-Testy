@@ -78,7 +78,11 @@ impl<'a> Writer<'a> {
         let start = self.size;
         let mut done = 0;
         while done < p.data.len() {
-            done += file.seek_write(&p.data[done..], start + done as u64)?;
+            let written = file.seek_write(&p.data[done..], start + done as u64)?;
+            if written == 0 {
+                return Err(std::io::ErrorKind::WriteZero.into());
+            }
+            done += written;
         }
         self.size += p.data.len() as u64;
         Ok(Place { file, start, length: p.data.len() })
