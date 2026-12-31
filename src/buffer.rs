@@ -200,6 +200,13 @@ mod tests {
     }
 
     #[test]
+    fn replay_queues_reserve_capacity_before_capture_starts() {
+        let b = Buffer::new(30, false);
+        assert!(b.video.capacity() >= 30 * 60);
+        assert!(b.audio.capacity() >= 30 * 50);
+    }
+
+    #[test]
     fn keeps_requested_length_and_starts_on_keyframe() {
         let mut b = Buffer::new(5, false);
         b.set_format(VideoFormat { width: 2, height: 2, fps: 10, bitrate: 1, hevc: false, header: vec![] });
