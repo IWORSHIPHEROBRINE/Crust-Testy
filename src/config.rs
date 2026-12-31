@@ -288,8 +288,18 @@ mod tests {
         let path = std::env::temp_dir().join(format!("crust-no-chip-{}.txt", std::process::id()));
         let _ = std::fs::remove_file(&path);
         let config = load(&path, true).unwrap();
-        assert_eq!((config.bitrate_mbps, config.fps, config.video_size), (config.bitrate_mbps, config.fps, config.video_size));
+        let processors = std::thread::available_parallelism().map_or(2, |n| n.get());
+        let (bitrate, fps, size) = cpu_only_profile(processors);
+        assert_eq!((config.bitrate_mbps, config.fps, config.video_size), (bitrate, fps, Some(size)));
         std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn cpu_only_presets_scale_down_for_two_thread_celerons() {
+        assert_eq!(cpu_only_profile(1), (2, 15, (480, 270)));
+        assert_eq!(cpu_only_profile(2), (2, 15, (480, 270)));
+        assert_eq!(cpu_only_profile(4), (3, 20, (640, 360)));
+        assert_eq!(cpu_only_profile(8), (5, 24, (854, 480)));
     }
 
     #[test]
