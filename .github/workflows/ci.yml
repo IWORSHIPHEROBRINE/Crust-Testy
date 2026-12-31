@@ -9,10 +9,18 @@ on:
 permissions:
   contents: read
 
+# New commits supersede older runs on the same branch; avoid wasting runners on stale revisions.
+concurrency:
+  group: regression-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   windows:
     name: Windows build and tests
     runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      CARGO_INCREMENTAL: 0
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -26,8 +34,8 @@ jobs:
       - name: Format source
         run: cargo fmt --all
       - name: Lint
-        run: cargo clippy --all-targets
+        run: cargo clippy --all-targets --locked
       - name: Unit tests
-        run: cargo test
+        run: cargo test --locked
       - name: Release build
-        run: cargo build --release
+        run: cargo build --release --locked
