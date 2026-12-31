@@ -1,6 +1,6 @@
 use crate::drive::Place;
 use std::collections::VecDeque;
-use std::sync::mpsc::Sender;
+use std::sync::mpsc::SyncSender;
 use std::sync::{Arc, Mutex};
 
 /// All times are in 100 ns units on the Windows performance counter clock.
@@ -66,7 +66,7 @@ pub struct Buffer {
     audio: VecDeque<Sound>,
     /// Whether the microphone is kept apart.
     apart: bool,
-    recorder: Option<Sender<Event>>,
+    recorder: Option<SyncSender<Event>>,
 }
 
 pub type Shared = Arc<Mutex<Buffer>>;
@@ -158,7 +158,7 @@ impl Buffer {
         })
     }
 
-    pub fn start_recording(&mut self, sender: Sender<Event>) {
+    pub fn start_recording(&mut self, sender: SyncSender<Event>) {
         self.recorder = Some(sender);
         if let Some(f) = self.format.clone() {
             self.send(|| Event::Format(f, self.apart));
@@ -173,7 +173,9 @@ impl Buffer {
     fn send(&self, event: impl FnOnce() -> Event) {
         if let Some(r) = &self.recorder {
             // Fails only when the recording thread died, and that thread reports its own error.
-            let _ = r.send(event());
+            // Never let a slow muxer build an unbounded queue and exhaust RAM. A full
+            // recording queue drops this event rather than stalling the capture thread.
+            let _ = r.try_send(event());
         }
     }
 }
