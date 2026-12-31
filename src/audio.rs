@@ -116,24 +116,31 @@ fn end(p: &Packet) -> i64 {
 
 /// Adds the microphone to a piece of game sound, and drops the microphone packets that are used up.
 pub fn mix(game: Packet, mic: &mut VecDeque<Packet>, volume: u32) -> Packet {
-    let mut data = game.data.to_vec();
-    for m in mic.iter() {
-        let late = ((m.pts - game.pts) * RATE + SECOND / 2).div_euclid(SECOND) * BLOCK;
-        let (to, from) = (late.max(0) as usize, (-late).max(0) as usize);
-        if to >= data.len() || from >= m.data.len() {
-            continue;
-        }
-        for (a, b) in data[to..].chunks_exact_mut(2).zip(m.data[from..].chunks_exact(2)) {
-            let voice = i16::from_le_bytes([b[0], b[1]]) as i32 * volume as i32 / 100;
-            let sum = (i16::from_le_bytes([a[0], a[1]]) as i32 + voice).clamp(i16::MIN as i32, i16::MAX as i32);
-            a.copy_from_slice(&(sum as i16).to_le_bytes());
+    let mut mixed: Option<Vec<u8>> = None;
+    if volume != 0 {
+        for m in mic.iter() {
+            let late = ((m.pts - game.pts) * RATE + SECOND / 2).div_euclid(SECOND) * BLOCK;
+            let (to, from) = (late.max(0) as usize, (-late).max(0) as usize);
+            if to >= game.data.len() || from >= m.data.len() {
+                continue;
+            }
+            // Keep the original Arc when there is no overlap. Copy only on the first
+            // actual overlap, then reuse that allocation for the remaining mic packets.
+            let data = mixed.get_or_insert_with(|| game.data.to_vec());
+            for (a, b) in data[to..].chunks_exact_mut(2).zip(m.data[from..].chunks_exact(2)) {
+                let voice = i16::from_le_bytes([b[0], b[1]]) as i32 * volume as i32 / 100;
+                let sum = (i16::from_le_bytes([a[0], a[1]]) as i32 + voice)
+                    .clamp(i16::MIN as i32, i16::MAX as i32);
+                a.copy_from_slice(&(sum as i16).to_le_bytes());
+            }
         }
     }
     let done = end(&game);
     while mic.front().is_some_and(|m| end(m) <= done) {
         mic.pop_front();
     }
-    Packet { data: data.into(), ..game }
+    let data = mixed.map_or_else(|| game.data.clone(), Into::into);
+    Packet { data, ..game }
 }
 
 /// The sound of one device, without holes, whatever happens to the device.
