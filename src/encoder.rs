@@ -49,6 +49,11 @@ pub struct Settings {
     pub hevc: bool,
 }
 
+/// D3D11 returns this HRESULT when a nonblocking staging readback is not ready yet.
+fn gpu_readback_pending(code: windows::core::HRESULT) -> bool {
+    code.0 as u32 == 0x887A000A // DXGI_ERROR_WAS_STILL_DRAWING
+}
+
 /// Reserve CPU capacity for the game and capture path instead of oversubscribing small machines.
 fn cpu_encoder_workers(logical_processors: usize) -> u32 {
     logical_processors.saturating_sub(2).clamp(1, 4) as u32
@@ -90,7 +95,15 @@ struct Cpu {
 
 #[cfg(test)]
 mod worker_tests {
-    use super::cpu_encoder_workers;
+    use super::{cpu_encoder_workers, gpu_readback_pending};
+    use windows::core::HRESULT;
+
+    #[test]
+    fn only_gpu_still_drawing_is_a_droppable_readback_condition() {
+        assert!(gpu_readback_pending(HRESULT(0x887A000A_u32 as i32)));
+        assert!(!gpu_readback_pending(HRESULT(0)));
+        assert!(!gpu_readback_pending(HRESULT(0x80004005_u32 as i32)));
+    }
 
     #[test]
     fn cpu_encoder_does_not_oversubscribe_small_processors() {
@@ -341,7 +354,7 @@ impl Cpu {
             // Never block the capture thread waiting for the GPU copy. A late staging
             // texture costs one frame, not a hitch in the game.
             if let Err(e) = self.context.Map(copy, 0, D3D11_MAP_READ, 0x100000, Some(&mut from)) {
-                if e.code().0 as u32 == 0x887A000A {
+                if gpu_readback_pending(e.code()) {
                     return Ok(None); // DXGI_ERROR_WAS_STILL_DRAWING
                 }
                 return Err(e);
