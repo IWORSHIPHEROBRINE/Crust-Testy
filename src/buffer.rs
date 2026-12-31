@@ -6,6 +6,10 @@ use std::sync::{Arc, Mutex};
 /// All times are in 100 ns units on the Windows performance counter clock.
 pub const SECOND: i64 = 10_000_000;
 
+/// Maximum queued recording events. A full queue drops data rather than delaying capture
+/// or retaining an unbounded amount of encoded video in RAM.
+pub const RECORD_QUEUE_CAPACITY: usize = 64;
+
 #[derive(Clone)]
 pub struct Packet {
     pub pts: i64,
