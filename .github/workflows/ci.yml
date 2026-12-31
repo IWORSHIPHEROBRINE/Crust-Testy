@@ -34,7 +34,7 @@ jobs:
       - name: Format source
         run: cargo fmt --all
       - name: Lint
-        run: cargo clippy --all-targets --locked
+        run: cargo clippy --all-targets --locked -- -D clippy::correctness -D clippy::suspicious
       - name: Unit tests
         run: cargo test --locked
       - name: Release build
