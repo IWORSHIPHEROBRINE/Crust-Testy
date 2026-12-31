@@ -43,8 +43,11 @@ fn primary_monitor() -> HMONITOR {
 fn refresh_rate() -> i32 {
     unsafe {
         let dc = GetDC(None);
-        let rate = GetDeviceCaps(Some(dc), VREFRESH);
-        ReleaseDC(None, dc);
+        if dc.is_invalid() {
+            return 0;
+        }
+        let rate = GetDeviceCaps(Some(dc), VREFRESH).max(0);
+        let _ = ReleaseDC(None, dc);
         rate
     }
 }
