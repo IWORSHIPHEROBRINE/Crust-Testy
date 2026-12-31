@@ -352,4 +352,11 @@ mod tests {
         let c = parse("\u{feff}output_folder = E:\\Clips", Path::new("D:\\app")).unwrap();
         assert_eq!(c.output, Path::new("E:\\Clips"));
     }
+    #[test]
+    fn hardware_default_uses_720p60() {
+        let c = defaults(Path::new("."));
+        assert_eq!(c.video_size, Some((1280, 720)));
+        assert_eq!(c.fps, 60);
+    }
+
 }
