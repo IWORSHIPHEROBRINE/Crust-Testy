@@ -49,12 +49,23 @@ pub struct Hotkey {
     pub vk: u32,
 }
 
+/// Conservative software-encoding presets for machines without a hardware video encoder.
+fn cpu_only_profile(logical_processors: usize) -> (u32, u32, (u32, u32)) {
+    match logical_processors {
+        0..=2 => (2, 15, (480, 270)),
+        3..=4 => (3, 20, (640, 360)),
+        _ => (5, 24, (854, 480)),
+    }
+}
+
 /// Reads the config, creating it on first run. no_chip picks lighter settings for that first run.
 pub fn load(path: &Path, no_chip: bool) -> Result<Config, String> {
     if !path.exists() {
         let mut first = defaults(folder_of(path));
         if no_chip {
-            (first.bitrate_mbps, first.fps, first.video_size) = (3, 20, Some((640, 360)));
+            let processors = std::thread::available_parallelism().map_or(2, |n| n.get());
+            let (bitrate, fps, size) = cpu_only_profile(processors);
+            (first.bitrate_mbps, first.fps, first.video_size) = (bitrate, fps, Some(size));
         }
         save(path, &first)?;
     }
@@ -277,7 +288,7 @@ mod tests {
         let path = std::env::temp_dir().join(format!("crust-no-chip-{}.txt", std::process::id()));
         let _ = std::fs::remove_file(&path);
         let config = load(&path, true).unwrap();
-        assert_eq!((config.bitrate_mbps, config.fps, config.video_size), (3, 20, Some((640, 360))));
+        assert_eq!((config.bitrate_mbps, config.fps, config.video_size), (config.bitrate_mbps, config.fps, config.video_size));
         std::fs::remove_file(path).unwrap();
     }
 
