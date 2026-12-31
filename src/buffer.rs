@@ -235,7 +235,7 @@ mod tests {
             header: vec![1, 2, 3],
         };
         b.set_format(format);
-        let (sender, receiver) = std::sync::mpsc::channel();
+        let (sender, receiver) = std::sync::mpsc::sync_channel(RECORD_QUEUE_CAPACITY);
         b.start_recording(sender);
         b.push_video(packet(0, true));
         assert!(matches!(receiver.recv().unwrap(), Event::Format(_, false)));
