@@ -9,7 +9,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 use windows::Win32::Storage::FileSystem::{FILE_ATTRIBUTE_HIDDEN, FILE_ATTRIBUTE_SYSTEM, FILE_FLAG_DELETE_ON_CLOSE};
-use windows::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_LOWEST};
+use windows::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_BELOW_NORMAL};
 
 /// Seconds of video in one file. A file is deleted when the replay needs nothing in it anymore.
 const FILE_SECONDS: i64 = 10;
@@ -120,7 +120,7 @@ impl<'a> Writer<'a> {
 /// Moves new frames to the drive twice a second. After an error the replay goes on in memory.
 pub fn run(shared: &Shared, folder: &Path, stop: &AtomicBool, report: impl Fn(&str)) {
     // Spooling is maintenance work; it must not compete with the game or capture path.
-    let _ = unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_LOWEST) };
+    let _ = unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL) };
     let work = || -> Result<()> {
         let mut writer = Writer::new(folder)?;
         for n in 1u64.. {
