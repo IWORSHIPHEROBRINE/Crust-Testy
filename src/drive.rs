@@ -123,12 +123,10 @@ pub fn run(shared: &Shared, folder: &Path, stop: &AtomicBool, report: impl Fn(&s
     let _ = unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL) };
     let work = || -> Result<()> {
         let mut writer = Writer::new(folder)?;
-        for n in 1u64.. {
-            std::thread::sleep(Duration::from_millis(100));
-            if stop.load(Ordering::Relaxed) {
-                break;
-            }
-            if n % 5 == 0 {
+        while !stop.load(Ordering::Relaxed) {
+            // One half-second sleep avoids nine unnecessary wakeups per second.
+            std::thread::sleep(Duration::from_millis(500));
+            if !stop.load(Ordering::Relaxed) {
                 writer.pass(shared)?;
             }
         }
