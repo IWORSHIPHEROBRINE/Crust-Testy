@@ -316,7 +316,7 @@ impl Converter {
 fn fit(screen_width: u32, screen_height: u32, width: u32, height: u32) -> RECT {
     let w = (height * screen_width / screen_height).min(width) & !1;
     let h = (width * screen_height / screen_width).min(height) & !1;
-    let (left, top) = (((width - w) / 2 & !1) as i32, ((height - h) / 2 & !1) as i32);
+    let (left, top) = ((((width - w) / 2) & !1) as i32, (((height - h) / 2) & !1) as i32);
     RECT { left, top, right: left + w as i32, bottom: top + h as i32 }
 }
 
