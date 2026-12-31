@@ -237,6 +237,10 @@ impl App {
             self.shared.lock().unwrap().start_recording(sender);
             let (folder, kind) = self.place("Recording");
             self.write_in_background(move |window| {
+                // Keep muxing and file I/O from competing with the game when the CPU is saturated.
+                let _ = unsafe {
+                    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL)
+                };
                 window.notify(match mp4::record(&folder, &kind, events) {
                     Ok(files) => {
                         let names: Vec<_> = files.iter().map(|p| p.display().to_string()).collect();
