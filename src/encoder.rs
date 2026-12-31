@@ -4,6 +4,7 @@ use crate::buffer::{Packet, SECOND};
 use crate::mp4::set_video_attributes;
 use crate::video::Converter;
 use std::mem::ManuallyDrop;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 use windows::Win32::Graphics::Direct3D11::*;
 use windows::Win32::Graphics::Dxgi::Common::*;
@@ -340,16 +341,16 @@ fn take_output(transform: &IMFTransform, size: Option<u32>) -> Result<Option<Pac
             other => other?,
         }
         let Some(sample) = sample else { return Ok(None) };
+        // Read sample metadata before locking the buffer. Any fallible COM call while
+        // locked would otherwise return early and leave the Media Foundation buffer locked.
+        let pts = sample.GetSampleTime()?;
+        let key = sample.GetUINT32(&MFSampleExtension_CleanPoint).unwrap_or(0) != 0;
         let buffer = sample.ConvertToContiguousBuffer()?;
         let (mut data, mut length) = (std::ptr::null_mut(), 0);
         buffer.Lock(&mut data, None, Some(&mut length))?;
-        let packet = Packet {
-            pts: sample.GetSampleTime()?,
-            key: sample.GetUINT32(&MFSampleExtension_CleanPoint).unwrap_or(0) != 0,
-            data: std::slice::from_raw_parts(data, length as usize).into(),
-        };
+        let bytes: Arc<[u8]> = std::slice::from_raw_parts(data, length as usize).into();
         buffer.Unlock()?;
-        Ok(Some(packet))
+        Ok(Some(Packet { pts, key, data: bytes }))
     }
 }
 
