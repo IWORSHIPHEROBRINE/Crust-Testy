@@ -22,9 +22,6 @@ use windows::Win32::System::WinRT::Graphics::Capture::IGraphicsCaptureItemIntero
 use windows::core::{Interface, Result, factory};
 
 pub fn run(shared: &Shared, config: &Config, stop: &AtomicBool, report: impl Fn(&str)) {
-    unsafe {
-        let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
-    }
     let mut last_error = String::new();
     while !stop.load(Ordering::Relaxed) {
         // Ends normally when the display changes, then starts again with the new size.
