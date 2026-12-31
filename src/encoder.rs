@@ -303,16 +303,20 @@ impl Cpu {
         let size = self.width * rows;
         unsafe {
             let buffer = MFCreateMemoryBuffer(size as u32)?;
-            let mut to = std::ptr::null_mut();
-            buffer.Lock(&mut to, None, None)?;
             let mut from = D3D11_MAPPED_SUBRESOURCE::default();
             self.context.Map(copy, 0, D3D11_MAP_READ, 0, Some(&mut from))?;
+            let mut to = std::ptr::null_mut();
+            if let Err(e) = buffer.Lock(&mut to, None, None) {
+                self.context.Unmap(copy, 0);
+                return Err(e);
+            }
             for row in 0..rows {
                 let source = (from.pData as *const u8).add(row * from.RowPitch as usize);
                 std::ptr::copy_nonoverlapping(source, to.add(row * self.width), self.width);
             }
+            let unlock = buffer.Unlock();
             self.context.Unmap(copy, 0);
-            buffer.Unlock()?;
+            unlock?;
             buffer.SetCurrentLength(size as u32)?;
             Ok(buffer)
         }
@@ -348,6 +352,10 @@ fn take_output(transform: &IMFTransform, size: Option<u32>) -> Result<Option<Pac
         let buffer = sample.ConvertToContiguousBuffer()?;
         let (mut data, mut length) = (std::ptr::null_mut(), 0);
         buffer.Lock(&mut data, None, Some(&mut length))?;
+        if length == 0 {
+            buffer.Unlock()?;
+            return Ok(None);
+        }
         let bytes: Arc<[u8]> = std::slice::from_raw_parts(data, length as usize).into();
         buffer.Unlock()?;
         Ok(Some(Packet { pts, key, data: bytes }))
