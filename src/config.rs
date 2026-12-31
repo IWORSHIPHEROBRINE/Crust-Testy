@@ -379,4 +379,9 @@ mod tests {
         assert_eq!(cpu_only_profile(7), (5, 24, (854, 480)));
     }
 
+    #[test]
+    fn cpu_profile_scales_to_many_cores() {
+        assert_eq!(cpu_only_profile(16), (5, 24, (854, 480)));
+    }
+
 }
