@@ -220,4 +220,10 @@ mod tests {
         assert_eq!(calls, 1);
     }
 
+    #[test]
+    fn spool_write_propagates_disk_errors() {
+        let error = write_all_at(&[1], 0, |_, _| Err(std::io::Error::from(std::io::ErrorKind::PermissionDenied))).unwrap_err();
+        assert_eq!(error.kind(), std::io::ErrorKind::PermissionDenied);
+    }
+
 }
