@@ -146,7 +146,7 @@ impl Scaler {
                 let [width, height] = part.size.map(|n| n as f32);
                 let whole = D3D11_VIEWPORT { Width: width, Height: height, MaxDepth: 1.0, ..Default::default() };
                 c.RSSetViewports(Some(&[whole]));
-                c.OMSetRenderTargets(Some(&[view.clone()]), None);
+                c.OMSetRenderTargets(Some(std::slice::from_ref(view)), None);
                 c.PSSetShaderResources(0, Some(&[Some(part.source.clone())]));
                 c.PSSetShader(&part.shader, None);
                 c.Draw(3, 0);
