@@ -41,6 +41,8 @@ jobs:
         run: cargo test --release --locked
       - name: Release build (64-bit)
         run: cargo build --release --locked
+      - name: Lint (32-bit low-end Windows)
+        run: cargo clippy --all-targets --locked --target i686-pc-windows-msvc -- -D clippy::correctness -D clippy::suspicious
       - name: Optimized unit tests (32-bit low-end Windows)
         run: cargo test --release --locked --target i686-pc-windows-msvc
       - name: Release build (32-bit low-end Windows)
