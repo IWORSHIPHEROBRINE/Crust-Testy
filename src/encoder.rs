@@ -347,7 +347,13 @@ impl Cpu {
                 return Err(e);
             }
             // Allocate the CPU-side sample only after the GPU readback is ready.
-            let buffer = MFCreateMemoryBuffer(size as u32)?;
+            let buffer = match MFCreateMemoryBuffer(size as u32) {
+                Ok(buffer) => buffer,
+                Err(e) => {
+                    self.context.Unmap(copy, 0);
+                    return Err(e);
+                }
+            };
             let mut to = std::ptr::null_mut();
             if let Err(e) = buffer.Lock(&mut to, None, None) {
                 self.context.Unmap(copy, 0);
