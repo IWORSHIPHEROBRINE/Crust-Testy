@@ -65,6 +65,8 @@ pub fn load(path: &Path, no_chip: bool) -> Result<Config, String> {
         if no_chip {
             let processors = std::thread::available_parallelism().map_or(2, |n| n.get());
             let (bitrate, fps, size) = cpu_only_profile(processors);
+            // Keep the default RAM replay footprint conservative on software encoders.
+            first.replay_seconds = 30;
             (first.bitrate_mbps, first.fps, first.video_size) = (bitrate, fps, Some(size));
         }
         save(path, &first)?;
@@ -291,6 +293,7 @@ mod tests {
         let processors = std::thread::available_parallelism().map_or(2, |n| n.get());
         let (bitrate, fps, size) = cpu_only_profile(processors);
         assert_eq!((config.bitrate_mbps, config.fps, config.video_size), (bitrate, fps, Some(size)));
+        assert_eq!(config.replay_seconds, 30);
         std::fs::remove_file(path).unwrap();
     }
 
