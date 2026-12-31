@@ -101,7 +101,7 @@ fn mix(left: u32, right: u32, x: i32, width: i32) -> u32 {
 fn covered(pixel: u32, rgb: u32) -> u32 {
     let part = |color: u32, n: u32| color >> n & 0xFF;
     let solid = (part(pixel, 0) + part(pixel, 8) + part(pixel, 16)) / 3;
-    [16, 8, 0].iter().fold(solid << 24, |all, n| all | part(rgb, *n) * solid / 255 << n)
+    [16, 8, 0].iter().fold(solid << 24, |all, n| all | ((part(rgb, *n) * solid / 255) << n))
 }
 
 /// For a color with this brightness: how solid it gets, and what to add to and multiply its parts with.
