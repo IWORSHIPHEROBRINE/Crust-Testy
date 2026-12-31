@@ -171,6 +171,13 @@ thread_local! {
 }
 
 impl App {
+    /// Two writers are enough for one live recording and one replay export. More can retain
+    /// complete replay snapshots and exhaust RAM on low-memory machines.
+    fn writer_capacity(&mut self) -> bool {
+        self.writers.retain(|w| !w.is_finished());
+        self.writers.len() < 2
+    }
+
     fn write_in_background(&mut self, work: impl FnOnce(Window) + Send + 'static) {
         self.writers.retain(|w| !w.is_finished());
         let window = self.window;
@@ -203,6 +210,15 @@ impl App {
     }
 
     fn save_replay(&mut self) {
+        if !self.writer_capacity() {
+            self.window.notify(Notice {
+                title: "Replay not saved",
+                text: "A recording or replay export is already using the available background capacity.".into(),
+                ok: false,
+                recording_ended: false,
+            });
+            return;
+        }
         let Some(snapshot) = self.shared.lock().unwrap().snapshot() else {
             self.window.notify(Notice {
                 title: "Replay not saved",
@@ -232,6 +248,15 @@ impl App {
             self.shared.lock().unwrap().stop_recording();
             self.saving("Saving recording");
         } else {
+            if !self.writer_capacity() {
+                self.window.notify(Notice {
+                    title: "Recording not started",
+                    text: "A recording or replay export is already using the available background capacity.".into(),
+                    ok: false,
+                    recording_ended: false,
+                });
+                return;
+            }
             self.recording = true;
             let (sender, events) = mpsc::sync_channel(64);
             self.shared.lock().unwrap().start_recording(sender);
