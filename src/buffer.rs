@@ -204,6 +204,27 @@ mod tests {
     }
 
     #[test]
+    fn recording_receives_format_before_video_and_closes_cleanly() {
+        let mut b = Buffer::new(5, false);
+        let format = VideoFormat {
+            width: 2,
+            height: 2,
+            fps: 10,
+            bitrate: 1,
+            hevc: false,
+            header: vec![1, 2, 3],
+        };
+        b.set_format(format);
+        let (sender, receiver) = std::sync::mpsc::channel();
+        b.start_recording(sender);
+        b.push_video(packet(0, true));
+        assert!(matches!(receiver.recv().unwrap(), Event::Format(_, false)));
+        assert!(matches!(receiver.recv().unwrap(), Event::Video(_)));
+        b.stop_recording();
+        assert!(receiver.recv().is_err(), "stop closes the recording event stream");
+    }
+
+    #[test]
     fn format_change_drops_audio_from_previous_capture_timeline() {
         let mut b = Buffer::new(5, false);
         let format = |width| VideoFormat {
