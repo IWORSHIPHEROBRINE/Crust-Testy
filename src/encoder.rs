@@ -49,6 +49,11 @@ pub struct Settings {
     pub hevc: bool,
 }
 
+/// Reserve CPU capacity for the game and capture path instead of oversubscribing small machines.
+fn cpu_encoder_workers(logical_processors: usize) -> u32 {
+    logical_processors.saturating_sub(2).clamp(1, 4) as u32
+}
+
 pub struct Encoder {
     activate: IMFActivate,
     transform: IMFTransform,
@@ -81,6 +86,20 @@ struct Cpu {
     height: usize,
     output_size: u32,
     done: Vec<Packet>,
+}
+
+#[cfg(test)]
+mod worker_tests {
+    use super::cpu_encoder_workers;
+
+    #[test]
+    fn cpu_encoder_does_not_oversubscribe_small_processors() {
+        assert_eq!(cpu_encoder_workers(1), 1);
+        assert_eq!(cpu_encoder_workers(2), 1);
+        assert_eq!(cpu_encoder_workers(4), 2);
+        assert_eq!(cpu_encoder_workers(8), 4);
+        assert_eq!(cpu_encoder_workers(32), 4);
+    }
 }
 
 impl Encoder {
@@ -144,8 +163,12 @@ impl Encoder {
             set(&CODECAPI_AVLowLatencyMode, chip.into());
             if !chip {
                 set(&CODECAPI_AVEncCommonQualityVsSpeed, 0u32.into()); // fastest
-                // Every thread holds back a few frames, which a replay would miss at its end.
-                set(&CODECAPI_AVEncNumWorkerThreads, 4u32.into());
+                // Leave at least two logical processors outside the CPU encoder when possible.
+                // This reduces contention with the game and the capture thread on small CPUs.
+                set(
+                    &CODECAPI_AVEncNumWorkerThreads,
+                    cpu_encoder_workers(std::thread::available_parallelism().map_or(2, |n| n.get())).into(),
+                );
             }
 
             let output = MFCreateMediaType()?;
