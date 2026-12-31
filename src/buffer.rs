@@ -337,4 +337,12 @@ mod tests {
         assert_eq!(s.format.header, [1, 2]);
     }
 
+    #[test]
+    fn snapshot_preserves_audio_track_setting() {
+        let mut b = Buffer::new(5, true);
+        b.set_format(VideoFormat { width: 640, height: 360, fps: 20, bitrate: 3_000_000, hevc: false, header: vec![] });
+        b.push_video(packet(0, true));
+        assert!(b.snapshot().unwrap().apart);
+    }
+
 }
