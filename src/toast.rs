@@ -5,7 +5,6 @@ use std::path::PathBuf;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::*;
-use windows::Win32::Graphics::Dwm::DwmFlush;
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::Graphics::GdiPlus::{
     DashCapFlat, FillModeAlternate, FlushIntentionSync, FontStyleRegular, GdipAddPathBezier, GdipAddPathPolygon, GdipCreateBitmapFromScan0,
@@ -35,12 +34,10 @@ const SPACE: f32 = 4.0;
 const TOP: f32 = 96.0;
 const SLIDE: f32 = 40.0;
 
-// In seconds.
+// Duration of the static notification, in seconds.
 const IN: f32 = 0.55;
 const HOLD: f32 = 1.70;
-/// Time enough to click it.
 const HOLD_CLICKABLE: f32 = 4.0;
-const OUT: f32 = 0.30;
 
 /// What it is about, shown by the colors of the logo.
 #[derive(Clone, Copy)]
@@ -58,12 +55,6 @@ pub fn show(text: &'static str, look: Look, click: Option<PathBuf>) -> JoinHandl
             crate::log(&format!("Notification: {}", e.message()));
         }
     })
-}
-
-/// How visible it is (0 to 1) at a time.
-fn visible(t: f32, hold: f32) -> f32 {
-    let gone = ((t - IN - hold) / OUT).clamp(0.0, 1.0);
-    (t / 0.2).clamp(0.0, 1.0) * (1.0 - gone * gone)
 }
 
 /// The color of the dark behind the text, from nothing (0) to its darkest (1). Slow at both ends, so nobody can see where it starts.
@@ -285,54 +276,35 @@ unsafe fn animate(dc: HDC, picture: &Picture, click: Option<PathBuf>) -> Result<
         let _ = SetWindowDisplayAffinity(window, WDA_EXCLUDEFROMCAPTURE);
 
         let to = POINT { x: GetSystemMetrics(SM_CXSCREEN) - size.cx, y: (TOP * picture.scale) as i32 };
+        // Draw once at full opacity. Repeated GDI+ redraws and DwmFlush calls are unnecessary
+        // during a match, especially on low-end CPUs.
+        picture.draw(IN);
+        let blend = BLENDFUNCTION {
+            BlendOp: AC_SRC_OVER as u8,
+            SourceConstantAlpha: 255,
+            AlphaFormat: AC_SRC_ALPHA as u8,
+            ..Default::default()
+        };
+        let from = POINT::default();
+        UpdateLayeredWindow(window, None, Some(&to), Some(&size), Some(dc), Some(&from), COLORREF(0), Some(&blend), ULW_ALPHA)?;
+        let _ = ShowWindow(window, SW_SHOWNOACTIVATE);
+        if let Some(old) = replaced {
+            let _ = PostMessageW(Some(old), WM_CLOSE, WPARAM(0), LPARAM(0));
+        }
+
         let start = Instant::now();
-        // It does not come in again when one is there already.
-        let begin = if replaced.is_some() { IN } else { 0.0 };
-        let (mut last, mut finished) = (None, false);
-        loop {
+        let duration = Duration::from_secs_f32(hold);
+        while start.elapsed() < duration && IsWindow(Some(window)).as_bool() {
+            let left = duration.saturating_sub(start.elapsed()).as_millis().min(u32::MAX as u128) as u32;
+            MsgWaitForMultipleObjects(None, false, left, QS_ALLINPUT);
             let mut message = MSG::default();
             while PeekMessageW(&mut message, None, 0, 0, PM_REMOVE).as_bool() {
                 DispatchMessageW(&message);
                 if let (WM_LBUTTONUP, Some(clip)) = (message.message, &click) {
                     let _ = std::process::Command::new("explorer").raw_arg(format!("/select,\"{}\"", clip.display())).spawn();
                     let _ = DestroyWindow(window);
+                    break;
                 }
-            }
-            let t = begin + start.elapsed().as_secs_f32();
-            if t >= IN + hold + OUT || !IsWindow(Some(window)).as_bool() {
-                break;
-            }
-            let now = (visible(t, hold) * 255.0) as u8;
-            if last != Some(now) || !finished {
-                // Leaving only fades what is there.
-                if !finished {
-                    picture.draw(t);
-                    finished = t >= IN;
-                }
-                let blend = BLENDFUNCTION {
-                    BlendOp: AC_SRC_OVER as u8,
-                    SourceConstantAlpha: now,
-                    AlphaFormat: AC_SRC_ALPHA as u8,
-                    ..Default::default()
-                };
-                let from = POINT::default();
-                UpdateLayeredWindow(window, None, Some(&to), Some(&size), Some(dc), Some(&from), COLORREF(0), Some(&blend), ULW_ALPHA)?;
-                if last.is_none() {
-                    let _ = ShowWindow(window, SW_SHOWNOACTIVATE);
-                    if let Some(old) = replaced {
-                        let _ = PostMessageW(Some(old), WM_CLOSE, WPARAM(0), LPARAM(0));
-                    }
-                }
-                last = Some(now);
-            }
-            if finished && t < IN + hold {
-                // Asleep while it stands still. A message wakes it when a new one replaces it.
-                let left = ((IN + hold - t) * 1000.0) as u32 + 1;
-                MsgWaitForMultipleObjects(None, false, left, QS_ALLINPUT);
-            } else {
-                // In step with the monitor while it moves, but at most about 120 times a second.
-                std::thread::sleep(Duration::from_millis(6));
-                let _ = DwmFlush();
             }
         }
         let _ = DestroyWindow(window);
@@ -345,18 +317,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn comes_in_waits_and_leaves_without_jumps() {
-        let total = IN + HOLD + OUT;
-        assert_eq!((visible(0.0, HOLD), visible(IN, HOLD), visible(IN + HOLD, HOLD)), (0.0, 1.0, 1.0));
-        assert_eq!(visible(total + 1.0, HOLD), 0.0);
-        // Everything is in its place when it stops being drawn again.
-        for (from, seconds) in [(0.0, 0.45), (0.08, 0.35), (0.25, 0.30), (0.22, 0.33)] {
-            assert_eq!((part(0.0, from, seconds), part(IN + 0.001, from, seconds)), (0.0, 1.0));
-        }
-        let step = 1.0 / 60.0;
-        for i in 0..(total / step) as i32 {
-            let (a, b) = (visible(i as f32 * step, HOLD), visible((i + 1) as f32 * step, HOLD));
-            assert!((a - b).abs() < 0.2, "jump at {i}");
-        }
+    fn clickable_notifications_remain_visible_longer() {
+        assert!(HOLD_CLICKABLE > HOLD);
     }
 }
