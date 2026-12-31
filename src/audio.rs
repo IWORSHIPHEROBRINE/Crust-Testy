@@ -641,4 +641,13 @@ mod tests {
         assert_eq!(mic[0].pts, SECOND);
     }
 
+    #[test]
+    fn expired_microphone_packets_are_pruned() {
+        let game = Packet { pts: SECOND, key: false, data: vec![0; 1920].into() };
+        let expired = Packet { pts: 0, key: false, data: vec![1; 1920].into() };
+        let mut mic = VecDeque::from([expired]);
+        let _ = mix(game, &mut mic, 0);
+        assert!(mic.is_empty());
+    }
+
 }
