@@ -184,11 +184,6 @@ impl Encoder {
         }
     }
 
-    /// Whether a chip does the work, and not the CPU.
-    pub fn is_chip(&self) -> bool {
-        matches!(self.kind, Kind::Chip { .. })
-    }
-
     /// Hands over every finished frame, without waiting for more.
     #[allow(non_upper_case_globals)] // Windows' own names
     pub fn poll(&mut self, mut out: impl FnMut(Packet)) -> Result<()> {
