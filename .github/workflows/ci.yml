@@ -1,0 +1,33 @@
+name: Regression checks
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows build and tests
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Rust
+        shell: pwsh
+        run: |
+          rustup toolchain install 1.101.0-x86_64-pc-windows-gnu --profile minimal --component rustfmt --component clippy --target x86_64-pc-windows-gnullvm
+          rustup default 1.101.0-x86_64-pc-windows-gnu
+          rustup target add x86_64-pc-windows-gnullvm
+          rustup component add rust-mingw --target x86_64-pc-windows-gnullvm
+      - name: Formatting
+        run: cargo fmt --all -- --check
+      - name: Lint
+        run: cargo clippy --all-targets
+      - name: Unit tests
+        run: cargo test
+      - name: Release build
+        run: cargo build --release
