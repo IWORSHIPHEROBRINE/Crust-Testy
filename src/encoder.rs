@@ -193,7 +193,9 @@ impl Encoder {
                 MFCreateAttributes(&mut attributes, 1)?;
                 let attributes = attributes.unwrap();
                 attributes.SetUINT32(&MF_SA_D3D11_BINDFLAGS, D3D11_BIND_RENDER_TARGET.0 as u32)?;
-                textures.InitializeSampleAllocatorEx(2, 10, &attributes, &nv12)?;
+                // Bound in-flight hardware frames. A large pool adds latency and keeps several
+                // full-resolution surfaces resident without improving a saturated encoder.
+                textures.InitializeSampleAllocatorEx(2, 4, &attributes, &nv12)?;
                 Kind::Chip { events: transform.cast()?, textures, wanted: 0 }
             } else {
                 // Encoding takes real CPU time here, so this thread must not outrank the game.
