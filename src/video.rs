@@ -93,14 +93,11 @@ fn session(shared: &Shared, config: &Config, stop: &AtomicBool) -> Result<()> {
         let screen = refresh_rate();
         let (mut new, mut late, mut refused) = (0, 0, 0);
         let _ = SetPriorityClass(GetCurrentProcess(), NORMAL_PRIORITY_CLASS);
-        let mut help = Help::default();
 
         while !stop.load(Ordering::Relaxed) {
             // If the PC fell behind, skip to the current frame instead of rushing through old ones.
             let next = (frame + 1).max((now() - start) * fps as i64 / SECOND);
             late += next - frame - 1;
-            help.lost += next - frame - 1;
-            help.frames += next - frame;
             let minute = next / (60 * fps as i64) > frame / (60 * fps as i64);
             frame = next;
             if minute {
@@ -145,13 +142,8 @@ fn session(shared: &Shared, config: &Config, stop: &AtomicBool) -> Result<()> {
             // A still screen is encoded again, so the video keeps a constant frame rate for editors.
             if picture.is_some() {
                 // Windows hands over a picture taken right after the previous one was collected.
-                let dropped = !encoder.encode(&converter, pts - SECOND / fps as i64)? as i64;
-                refused += dropped;
-                help.lost += dropped;
-            }
-            if encoder.is_chip() && help.is_needed(fps) {
-                let _ = SetPriorityClass(GetCurrentProcess(), ABOVE_NORMAL_PRIORITY_CLASS);
-                log_aside("The PC is too busy to record every frame, so Crust now runs before other programs.".into());
+            let dropped = !encoder.encode(&converter, pts - SECOND / fps as i64)? as i64;
+            refused += dropped;
             }
 
             if frame % fps as i64 == 0 {
@@ -168,27 +160,6 @@ fn session(shared: &Shared, config: &Config, stop: &AtomicBool) -> Result<()> {
 /// Logs without waiting for the disk: on a USB hard disk one line stopped the video for a quarter of a second.
 fn log_aside(text: String) {
     std::thread::spawn(move || crate::log(&text));
-}
-
-/// Decides when Crust must run before other programs. On a full CPU the driver feeds the video chip too late
-/// without it. But it took 3% of the FPS in VALORANT and 10% of the slowest ones, so only when frames get lost.
-#[derive(Default)]
-struct Help {
-    frames: i64,
-    lost: i64,
-    given: bool,
-}
-
-impl Help {
-    /// True once, after 5 seconds in which one frame in ten was lost.
-    fn is_needed(&mut self, fps: u32) -> bool {
-        if self.given || self.frames < 5 * fps as i64 {
-            return false;
-        }
-        self.given = self.lost * 10 >= self.frames;
-        (self.frames, self.lost) = (0, 0);
-        self.given
-    }
 }
 
 struct CaptureGuard<'a>(&'a Direct3D11CaptureFramePool, &'a GraphicsCaptureSession);
