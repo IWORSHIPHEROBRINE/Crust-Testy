@@ -226,4 +226,10 @@ mod tests {
         assert_eq!(error.kind(), std::io::ErrorKind::PermissionDenied);
     }
 
+    #[test]
+    fn spool_file_window_is_ten_seconds() {
+        assert_eq!(FILE_SECONDS, 10);
+        assert!(FILE_SECONDS > 0);
+    }
+
 }
