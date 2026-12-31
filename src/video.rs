@@ -158,7 +158,12 @@ fn session(shared: &Shared, config: &Config, stop: &AtomicBool) -> Result<()> {
 
 /// Logs without waiting for the disk: on a USB hard disk one line stopped the video for a quarter of a second.
 fn log_aside(text: String) {
-    std::thread::spawn(move || crate::log(&text));
+    std::thread::spawn(move || {
+        let _ = unsafe {
+            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_LOWEST)
+        };
+        crate::log(&text);
+    });
 }
 
 struct CaptureGuard<'a>(&'a Direct3D11CaptureFramePool, &'a GraphicsCaptureSession);
