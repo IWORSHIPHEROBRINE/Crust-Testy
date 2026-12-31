@@ -21,7 +21,7 @@ mod toast;
 mod update;
 mod video;
 
-use buffer::{Buffer, Shared};
+use buffer::{Buffer, RECORD_QUEUE_CAPACITY, Shared};
 use config::Config;
 use game::Game;
 use std::cell::{Cell, RefCell};
@@ -258,7 +258,7 @@ impl App {
                 return;
             }
             self.recording = true;
-            let (sender, events) = mpsc::sync_channel(64);
+            let (sender, events) = mpsc::sync_channel(RECORD_QUEUE_CAPACITY);
             self.shared.lock().unwrap().start_recording(sender);
             let (folder, kind) = self.place("Recording");
             self.write_in_background(move |window| {
