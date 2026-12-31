@@ -299,8 +299,10 @@ mod tests {
 
     #[test]
     fn cpu_only_presets_scale_down_for_two_thread_celerons() {
+        assert_eq!(cpu_only_profile(0), (2, 15, (480, 270)));
         assert_eq!(cpu_only_profile(1), (2, 15, (480, 270)));
         assert_eq!(cpu_only_profile(2), (2, 15, (480, 270)));
+        assert_eq!(cpu_only_profile(3), (3, 20, (640, 360)));
         assert_eq!(cpu_only_profile(4), (3, 20, (640, 360)));
         assert_eq!(cpu_only_profile(8), (5, 24, (854, 480)));
     }
