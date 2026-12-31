@@ -307,4 +307,9 @@ mod tests {
         b.set_format(f(4));
         assert!(b.snapshot().is_none());
     }
+    #[test]
+    fn snapshot_is_empty_before_format() {
+        assert!(Buffer::new(5, false).snapshot().is_none());
+    }
+
 }
