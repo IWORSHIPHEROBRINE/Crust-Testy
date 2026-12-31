@@ -204,6 +204,24 @@ mod tests {
     }
 
     #[test]
+    fn format_change_drops_audio_from_previous_capture_timeline() {
+        let mut b = Buffer::new(5, false);
+        let format = |width| VideoFormat {
+            width,
+            height: 2,
+            fps: 10,
+            bitrate: 1,
+            hevc: false,
+            header: vec![],
+        };
+        b.set_format(format(2));
+        b.push_audio((packet(0, false), None));
+        b.set_format(format(4));
+        assert!(b.audio.is_empty());
+        assert!(b.snapshot().is_none());
+    }
+
+    #[test]
     fn format_change_drops_old_video() {
         let mut b = Buffer::new(5, false);
         let f = |w| VideoFormat { width: w, height: 2, fps: 10, bitrate: 1, hevc: false, header: vec![] };
