@@ -208,4 +208,16 @@ mod tests {
         assert_eq!(calls, 0);
     }
 
+    #[test]
+    fn complete_spool_write_uses_one_operation() {
+        let mut calls = 0;
+        write_all_at(&[1, 2, 3], 40, |data, offset| {
+            calls += 1;
+            assert_eq!(offset, 40);
+            assert_eq!(data, [1, 2, 3]);
+            Ok(data.len())
+        }).unwrap();
+        assert_eq!(calls, 1);
+    }
+
 }
