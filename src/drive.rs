@@ -114,7 +114,8 @@ impl<'a> Writer<'a> {
         self.written.clear();
         for i in 0..self.waiting.len() {
             let packet = self.waiting[i].clone();
-            self.written.push((packet.pts, self.write(&packet)?));
+            let place = self.write(&packet)?;
+            self.written.push((packet.pts, place));
         }
         shared.lock().unwrap().moved(&mut self.written);
         // Release temporary file references before deciding which old spool files can close.
