@@ -117,6 +117,8 @@ impl<'a> Writer<'a> {
             self.written.push((packet.pts, self.write(&packet)?));
         }
         shared.lock().unwrap().moved(&mut self.written);
+        // Release temporary file references before deciding which old spool files can close.
+        self.written.clear();
         // Closed here and not where the last frame is dropped, because deleting takes time too.
         let newest = self.files.len().saturating_sub(1);
         let mut n = 0;
