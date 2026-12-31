@@ -35,7 +35,7 @@ const TOP: f32 = 96.0;
 const SLIDE: f32 = 40.0;
 
 // Duration of the static notification, in seconds.
-const IN: f32 = 0.55;
+const FULLY_DRAWN_AT: f32 = 0.55;
 const HOLD: f32 = 1.70;
 const HOLD_CLICKABLE: f32 = 4.0;
 
@@ -278,7 +278,7 @@ unsafe fn animate(dc: HDC, picture: &Picture, click: Option<PathBuf>) -> Result<
         let to = POINT { x: GetSystemMetrics(SM_CXSCREEN) - size.cx, y: (TOP * picture.scale) as i32 };
         // Draw once at full opacity. Repeated GDI+ redraws and DwmFlush calls are unnecessary
         // during a match, especially on low-end CPUs.
-        picture.draw(IN);
+        picture.draw(FULLY_DRAWN_AT);
         let blend = BLENDFUNCTION {
             BlendOp: AC_SRC_OVER as u8,
             SourceConstantAlpha: 255,
@@ -295,7 +295,7 @@ unsafe fn animate(dc: HDC, picture: &Picture, click: Option<PathBuf>) -> Result<
         let start = Instant::now();
         let duration = Duration::from_secs_f32(hold);
         while start.elapsed() < duration && IsWindow(Some(window)).as_bool() {
-            let left = duration.saturating_sub(start.elapsed()).as_millis().min(u32::MAX as u128) as u32;
+            let left = duration.saturating_sub(start.elapsed()).as_millis().min(u32::MAX as u128) as u32 + 1;
             MsgWaitForMultipleObjects(None, false, left, QS_ALLINPUT);
             let mut message = MSG::default();
             while PeekMessageW(&mut message, None, 0, 0, PM_REMOVE).as_bool() {
