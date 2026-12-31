@@ -60,6 +60,9 @@ struct Writer<'a> {
     /// Time of the first frame in the newest file, and the size of that file.
     begin: i64,
     size: u64,
+    // Reuse transfer vectors so the spool thread does not allocate twice per polling pass.
+    waiting: Vec<Packet>,
+    written: Vec<(i64, Place)>,
 }
 
 impl<'a> Writer<'a> {
@@ -72,7 +75,14 @@ impl<'a> Writer<'a> {
                 let _ = std::fs::remove_file(entry.path());
             }
         }
-        Ok(Writer { folder, files: Vec::new(), begin: 0, size: 0 })
+        Ok(Writer {
+            folder,
+            files: Vec::new(),
+            begin: 0,
+            size: 0,
+            waiting: Vec::new(),
+            written: Vec::new(),
+        })
     }
 
     fn write(&mut self, p: &Packet) -> Result<Place> {
@@ -100,12 +110,13 @@ impl<'a> Writer<'a> {
 
     fn pass(&mut self, shared: &Shared) -> Result<()> {
         // The drive may be slow, so nobody has to wait for it: new frames stay in memory until they are written.
-        let waiting = shared.lock().unwrap().in_memory();
-        let mut written = Vec::with_capacity(waiting.len());
-        for p in waiting {
-            written.push((p.pts, self.write(&p)?));
+        shared.lock().unwrap().in_memory_into(&mut self.waiting);
+        self.written.clear();
+        for i in 0..self.waiting.len() {
+            let packet = self.waiting[i].clone();
+            self.written.push((packet.pts, self.write(&packet)?));
         }
-        shared.lock().unwrap().moved(written);
+        shared.lock().unwrap().moved(&mut self.written);
         // Closed here and not where the last frame is dropped, because deleting takes time too.
         let newest = self.files.len().saturating_sub(1);
         let mut n = 0;

@@ -123,29 +123,29 @@ impl Buffer {
         }
     }
 
-    /// The newest frames, which are not on the drive yet.
-    pub fn in_memory(&self) -> Vec<Packet> {
-        let new = self.video.iter().rev().map_while(|f| match &f.data {
+    /// Copies the newest frames not yet on disk into reusable scratch storage.
+    pub fn in_memory_into(&self, list: &mut Vec<Packet>) {
+        list.clear();
+        list.extend(self.video.iter().rev().map_while(|f| match &f.data {
             Data::Memory(d) => Some(Packet { pts: f.pts, key: f.key, data: d.clone() }),
             Data::Drive(_) => None,
-        });
-        let mut list: Vec<_> = new.collect();
+        }));
         list.reverse();
-        list
     }
 
     /// Lets go of the memory of frames that are on the drive now.
-    pub fn moved(&mut self, places: Vec<(i64, Place)>) {
-        let mut places = places.into_iter().rev().peekable();
+    pub fn moved(&mut self, places: &mut Vec<(i64, Place)>) {
+        let mut places = places.iter().rev().peekable();
         for f in self.video.iter_mut().rev() {
             // Newer frames came in meanwhile, and some of the written ones may be gone already.
             while places.next_if(|p| p.0 > f.pts).is_some() {}
             match places.peek() {
                 None => break,
-                Some(p) if p.0 == f.pts => f.data = Data::Drive(places.next().unwrap().1),
+                Some(p) if p.0 == f.pts => f.data = Data::Drive(places.next().unwrap().1.clone()),
                 Some(_) => {}
             }
         }
+        places.into_inner();
     }
 
     pub fn push_audio(&mut self, s: Sound) {
