@@ -398,6 +398,7 @@ impl Drop for Device {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::Arc;
 
     const MS: i64 = SECOND / 1000;
 
