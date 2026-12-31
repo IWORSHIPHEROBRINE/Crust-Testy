@@ -241,7 +241,7 @@ impl Encoder {
     pub fn encode(&mut self, converter: &Converter, pts: i64) -> Result<bool> {
         let (textures, wanted) = match &mut self.kind {
             Kind::Chip { textures, wanted, .. } => (textures, wanted),
-            Kind::Cpu(cpu) => return cpu.encode(&self.transform, converter, pts, self.frame_time).map(|_| true),
+            Kind::Cpu(cpu) => return cpu.encode(&self.transform, converter, pts, self.frame_time),
         };
         // The GPU is swamped: drop this frame, never slow the game down by waiting.
         if *wanted == 0 {
@@ -300,23 +300,32 @@ impl Cpu {
         })
     }
 
-    fn encode(&mut self, transform: &IMFTransform, converter: &Converter, pts: i64, duration: i64) -> Result<()> {
+    fn encode(&mut self, transform: &IMFTransform, converter: &Converter, pts: i64, duration: i64) -> Result<bool> {
+        // Drain first: a slow software encoder may still have output waiting. Feeding it
+        // before collecting that output can return MF_E_NOTACCEPTING and stop capture.
+        while let Some(p) = take_output(transform, Some(self.output_size))? {
+            self.done.push(p);
+        }
         converter.convert(&self.target, 0)?;
         unsafe { self.context.CopyResource(&self.copies[self.turn], &self.target) };
         self.times[self.turn] = Some(pts);
         self.turn ^= 1;
-        let Some(pts) = self.times[self.turn].take() else { return Ok(()) };
+        let Some(pts) = self.times[self.turn].take() else { return Ok(true) };
         unsafe {
             let sample = MFCreateSample()?;
             sample.AddBuffer(&self.read(&self.copies[self.turn])?)?;
             sample.SetSampleTime(pts)?;
             sample.SetSampleDuration(duration)?;
-            transform.ProcessInput(0, &sample, 0)?;
+            match transform.ProcessInput(0, &sample, 0) {
+                Ok(()) => {}
+                Err(e) if e.code() == MF_E_NOTACCEPTING => return Ok(false),
+                Err(e) => return Err(e),
+            }
         }
         while let Some(p) = take_output(transform, Some(self.output_size))? {
             self.done.push(p);
         }
-        Ok(())
+        Ok(true)
     }
 
     /// Copies a picture into memory without the padding the GPU adds to each row.
