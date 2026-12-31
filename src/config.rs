@@ -86,9 +86,11 @@ fn folder_of(path: &Path) -> &Path {
 fn defaults(base: &Path) -> Config {
     Config {
         replay_seconds: 60,
-        bitrate_mbps: 20,
+        // Hardware encoders can sustain 720p60 with substantially less pixel work
+        // than 1080p60, leaving more GPU headroom for the game.
+        bitrate_mbps: 8,
         fps: 60,
-        video_size: Some((1920, 1080)),
+        video_size: Some((1280, 720)),
         stretch: true,
         hevc: false,
         drive: false,
