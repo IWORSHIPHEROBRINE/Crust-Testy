@@ -235,3 +235,28 @@ pub fn record(folder: &Path, kind: &str, events: Receiver<Event>) -> std::result
     }
     Ok(files)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn audio_sidecar_names_follow_the_clip_stem() {
+        let clip = Path::new("C:\\Clips\\Ranked Match.mp4");
+        let names = part_names(clip);
+        assert_eq!(names[0], Path::new("C:\\Clips\\Ranked Match Game.m4a"));
+        assert_eq!(names[1], Path::new("C:\\Clips\\Ranked Match Microphone.m4a"));
+    }
+
+    #[test]
+    fn new_clip_path_never_reuses_an_existing_file() {
+        let folder = std::env::temp_dir().join(format!("crust-path-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let first = new_path(&folder, "Replay").unwrap();
+        std::fs::write(&first, b"existing clip").unwrap();
+        let second = new_path(&folder, "Replay").unwrap();
+        assert_ne!(first, second);
+        assert_eq!(std::fs::read(&first).unwrap(), b"existing clip");
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+}
