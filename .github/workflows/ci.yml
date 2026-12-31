@@ -27,9 +27,9 @@ jobs:
       - name: Install Rust
         shell: pwsh
         run: |
-          rustup toolchain install 1.101.0-x86_64-pc-windows-gnu --profile minimal --component rustfmt --component clippy --target x86_64-pc-windows-gnullvm
+          rustup toolchain install 1.101.0-x86_64-pc-windows-gnu --profile minimal --component rustfmt --component clippy --target x86_64-pc-windows-gnullvm --target i686-pc-windows-msvc
           rustup default 1.101.0-x86_64-pc-windows-gnu
-          rustup target add x86_64-pc-windows-gnullvm
+          rustup target add x86_64-pc-windows-gnullvm i686-pc-windows-msvc
           rustup component add rust-mingw --target x86_64-pc-windows-gnullvm
       - name: Format source
         run: cargo fmt --all
@@ -39,5 +39,7 @@ jobs:
         run: cargo test --locked
       - name: Optimized unit tests
         run: cargo test --release --locked
-      - name: Release build
+      - name: Release build (64-bit)
         run: cargo build --release --locked
+      - name: Release build (32-bit low-end Windows)
+        run: cargo build --release --locked --target i686-pc-windows-msvc
