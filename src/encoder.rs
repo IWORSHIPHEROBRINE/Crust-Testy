@@ -342,9 +342,15 @@ impl Cpu {
                 self.context.Unmap(copy, 0);
                 return Err(e);
             }
-            for row in 0..rows {
-                let source = (from.pData as *const u8).add(row * from.RowPitch as usize);
-                std::ptr::copy_nonoverlapping(source, to.add(row * self.width), self.width);
+            if from.RowPitch as usize == self.width {
+                // Common low-resolution widths are naturally aligned; one copy avoids
+                // per-row pointer arithmetic and calls on the CPU fallback path.
+                std::ptr::copy_nonoverlapping(from.pData as *const u8, to, size);
+            } else {
+                for row in 0..rows {
+                    let source = (from.pData as *const u8).add(row * from.RowPitch as usize);
+                    std::ptr::copy_nonoverlapping(source, to.add(row * self.width), self.width);
+                }
             }
             let unlock = buffer.Unlock();
             self.context.Unmap(copy, 0);
