@@ -107,10 +107,18 @@ const ICON: usize = 4;
 const BITRATES: std::ops::RangeInclusive<u32> = 1..=150;
 const QUALITIES: [(u32, &str); 5] =
     [(5, "Very low"), (10, "Low"), (20, "Medium"), (28, "High"), (50, "Very high")];
-const RATES: [u32; 4] = [30, 60, 120, 144];
+const RATES: [u32; 7] = [15, 20, 24, 30, 60, 120, 144];
 /// None is the game's own size.
-const SIZES: [Option<(u32, u32)>; 5] =
-    [None, Some((1280, 720)), Some((1920, 1080)), Some((2560, 1440)), Some((3840, 2160))];
+const SIZES: [Option<(u32, u32)>; 8] = [
+    None,
+    Some((480, 270)),
+    Some((640, 360)),
+    Some((854, 480)),
+    Some((1280, 720)),
+    Some((1920, 1080)),
+    Some((2560, 1440)),
+    Some((3840, 2160)),
+];
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Item {
@@ -2125,15 +2133,30 @@ mod tests {
     }
 
     #[test]
-    fn resolutions_run_from_in_game_to_4k() {
+    fn resolutions_include_low_overhead_sizes_through_4k() {
         let mut d = draft();
         d.config.video_size = None;
         let mut names = vec![d.label(Resolution)];
-        for _ in 0..5 {
+        for _ in 0..8 {
             d.step(Resolution, true);
             names.push(d.label(Resolution));
         }
-        assert_eq!(names, ["In-game", "720p", "1080p", "1440p", "4K", "4K"]);
+        assert_eq!(names, ["In-game", "270p", "360p", "480p", "720p", "1080p", "1440p", "4K", "4K"]);
+    }
+
+
+    #[test]
+    fn low_overhead_frame_rates_are_available_in_settings() {
+        assert!(RATES.contains(&15));
+        assert!(RATES.contains(&20));
+        assert!(RATES.contains(&24));
+    }
+
+    #[test]
+    fn low_overhead_resolutions_are_available_in_settings() {
+        assert!(SIZES.contains(&Some((480, 270))));
+        assert!(SIZES.contains(&Some((640, 360))));
+        assert!(SIZES.contains(&Some((854, 480))));
     }
 
     #[test]
