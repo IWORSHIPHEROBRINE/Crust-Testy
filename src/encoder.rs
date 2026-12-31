@@ -337,7 +337,6 @@ impl Cpu {
         let rows = self.height * 3 / 2;
         let size = self.width * rows;
         unsafe {
-            let buffer = MFCreateMemoryBuffer(size as u32)?;
             let mut from = D3D11_MAPPED_SUBRESOURCE::default();
             // Never block the capture thread waiting for the GPU copy. A late staging
             // texture costs one frame, not a hitch in the game.
@@ -347,6 +346,8 @@ impl Cpu {
                 }
                 return Err(e);
             }
+            // Allocate the CPU-side sample only after the GPU readback is ready.
+            let buffer = MFCreateMemoryBuffer(size as u32)?;
             let mut to = std::ptr::null_mut();
             if let Err(e) = buffer.Lock(&mut to, None, None) {
                 self.context.Unmap(copy, 0);
