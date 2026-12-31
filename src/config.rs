@@ -273,6 +273,24 @@ mod tests {
     }
 
     #[test]
+    fn first_run_without_hardware_encoder_uses_lightweight_settings() {
+        let path = std::env::temp_dir().join(format!("crust-no-chip-{}.txt", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+        let config = load(&path, true).unwrap();
+        assert_eq!((config.bitrate_mbps, config.fps, config.video_size), (10, 30, Some((1280, 720))));
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn existing_user_settings_override_the_first_run_profile() {
+        let path = std::env::temp_dir().join(format!("crust-existing-{}.txt", std::process::id()));
+        std::fs::write(&path, "bitrate_mbps = 8\nfps = 120\nvideo_size = 960x540\n").unwrap();
+        let config = load(&path, true).unwrap();
+        assert_eq!((config.bitrate_mbps, config.fps, config.video_size), (8, 120, Some((960, 540))));
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
     fn rejects_bad_values() {
         for bad in ["fps = 0", "stretch = maybe", "mic = yes", "replay_in = on", "mic_volume = 301", "fps = abc", "nonsense", "typo_key = 1", "record_key = Ctrl+", "record_key = F", "record_key = Shift+F", "record_key = A+B"] {
             assert!(parse(bad, Path::new(".")).is_err(), "{bad}");
