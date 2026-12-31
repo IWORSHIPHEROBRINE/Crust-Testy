@@ -359,4 +359,16 @@ mod tests {
         assert!(RECORD_QUEUE_CAPACITY < 256);
     }
 
+    #[test]
+    fn new_recording_receives_current_format() {
+        let mut b = Buffer::new(5, false);
+        b.set_format(VideoFormat { width: 1280, height: 720, fps: 60, bitrate: 8_000_000, hevc: false, header: vec![7] });
+        let (tx, rx) = std::sync::mpsc::sync_channel(2);
+        b.start_recording(tx);
+        match rx.try_recv().unwrap() {
+            Event::Format(f, apart) => { assert_eq!((f.width, f.height, f.fps), (1280, 720, 60)); assert!(!apart); }
+            _ => panic!("format must be first"),
+        }
+    }
+
 }
