@@ -84,7 +84,14 @@ pub struct Snapshot {
 
 impl Buffer {
     pub fn new(seconds: u32, apart: bool) -> Self {
-        Buffer { keep: seconds as i64 * SECOND, apart, ..Default::default() }
+        let seconds = seconds as usize;
+        Buffer {
+            keep: seconds as i64 * SECOND,
+            video: VecDeque::with_capacity(seconds.saturating_mul(60)),
+            audio: VecDeque::with_capacity(seconds.saturating_mul(50)),
+            apart,
+            ..Default::default()
+        }
     }
 
     /// A new encoder session started. Old frames cannot share a file with the new ones.
