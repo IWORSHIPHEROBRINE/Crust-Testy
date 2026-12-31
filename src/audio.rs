@@ -475,6 +475,18 @@ mod tests {
     }
 
     #[test]
+    fn incomplete_pcm_bytes_do_not_trigger_a_full_audio_copy() {
+        let data: Arc<[u8]> = vec![0x12].into();
+        let mut mic = VecDeque::from([Packet {
+            pts: 0,
+            key: false,
+            data: vec![0x34].into(),
+        }]);
+        let mixed = mix(Packet { pts: 0, key: false, data: data.clone() }, &mut mic, 100);
+        assert!(Arc::ptr_eq(&mixed.data, &data));
+    }
+
+    #[test]
     fn default_gain_mixes_pcm_with_saturation() {
         let game: Arc<[u8]> = [0x00, 0x70, 0x00, 0x90].into();
         let mic: Arc<[u8]> = [0x00, 0x30, 0x00, 0x90].into();
