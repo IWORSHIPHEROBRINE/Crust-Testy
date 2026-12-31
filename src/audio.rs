@@ -129,11 +129,20 @@ pub fn mix(game: Packet, mic: &mut VecDeque<Packet>, volume: u32) -> Packet {
             let data = mixed.get_or_insert_with(|| game.data.to_vec());
             let (game_samples, _) = data[to..].as_chunks_mut::<2>();
             let (mic_samples, _) = m.data[from..].as_chunks::<2>();
-            for (a, b) in game_samples.iter_mut().zip(mic_samples) {
-                let voice = i16::from_le_bytes(*b) as i32 * volume as i32 / 100;
-                let sum = (i16::from_le_bytes(*a) as i32 + voice)
-                    .clamp(i16::MIN as i32, i16::MAX as i32);
-                *a = (sum as i16).to_le_bytes();
+            if volume == 100 {
+                // The normal setting needs no gain multiply or integer division per sample.
+                for (a, b) in game_samples.iter_mut().zip(mic_samples) {
+                    let sum = (i16::from_le_bytes(*a) as i32 + i16::from_le_bytes(*b) as i32)
+                        .clamp(i16::MIN as i32, i16::MAX as i32);
+                    *a = (sum as i16).to_le_bytes();
+                }
+            } else {
+                for (a, b) in game_samples.iter_mut().zip(mic_samples) {
+                    let voice = i16::from_le_bytes(*b) as i32 * volume as i32 / 100;
+                    let sum = (i16::from_le_bytes(*a) as i32 + voice)
+                        .clamp(i16::MIN as i32, i16::MAX as i32);
+                    *a = (sum as i16).to_le_bytes();
+                }
             }
         }
     }
