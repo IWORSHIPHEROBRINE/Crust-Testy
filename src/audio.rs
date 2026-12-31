@@ -442,6 +442,27 @@ mod tests {
     }
 
     #[test]
+    fn mixing_without_overlap_reuses_game_audio() {
+        let data: Arc<[u8]> = vec![7; 1920].into();
+        let game = Packet { pts: 0, key: false, data: data.clone() };
+        let unchanged = mix(game, &mut VecDeque::new(), 100);
+        assert!(Arc::ptr_eq(&unchanged.data, &data));
+
+        let mut mic = VecDeque::from([Packet {
+            pts: 0,
+            key: false,
+            data: vec![0; 1920].into(),
+        }]);
+        let muted = mix(
+            Packet { pts: 0, key: false, data: data.clone() },
+            &mut mic,
+            0,
+        );
+        assert!(Arc::ptr_eq(&muted.data, &data));
+        assert!(mic.is_empty(), "consumed muted microphone data is still pruned");
+    }
+
+    #[test]
     fn microphone_names_are_short() {
         assert_eq!(short_name("Microphone (NVIDIA Broadcast)"), "NVIDIA Broadcast");
         assert_eq!(short_name("Line In (Realtek)"), "Line In (Realtek)");
