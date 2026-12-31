@@ -313,7 +313,8 @@ impl Cpu {
         let Some(pts) = self.times[self.turn].take() else { return Ok(true) };
         unsafe {
             let sample = MFCreateSample()?;
-            sample.AddBuffer(&self.read(&self.copies[self.turn])?)?;
+            let Some(buffer) = self.read(&self.copies[self.turn])? else { return Ok(false) };
+            sample.AddBuffer(&buffer)?;
             sample.SetSampleTime(pts)?;
             sample.SetSampleDuration(duration)?;
             match transform.ProcessInput(0, &sample, 0) {
@@ -329,14 +330,21 @@ impl Cpu {
     }
 
     /// Copies a picture into memory without the padding the GPU adds to each row.
-    fn read(&self, copy: &ID3D11Texture2D) -> Result<IMFMediaBuffer> {
+    fn read(&self, copy: &ID3D11Texture2D) -> Result<Option<IMFMediaBuffer>> {
         // NV12: full height of brightness rows, then half as many colour rows.
         let rows = self.height * 3 / 2;
         let size = self.width * rows;
         unsafe {
             let buffer = MFCreateMemoryBuffer(size as u32)?;
             let mut from = D3D11_MAPPED_SUBRESOURCE::default();
-            self.context.Map(copy, 0, D3D11_MAP_READ, 0, Some(&mut from))?;
+            // Never block the capture thread waiting for the GPU copy. A late staging
+            // texture costs one frame, not a hitch in the game.
+            if let Err(e) = self.context.Map(copy, 0, D3D11_MAP_READ, 0x100000, Some(&mut from)) {
+                if e.code().0 as u32 == 0x887A000A {
+                    return Ok(None); // DXGI_ERROR_WAS_STILL_DRAWING
+                }
+                return Err(e);
+            }
             let mut to = std::ptr::null_mut();
             if let Err(e) = buffer.Lock(&mut to, None, None) {
                 self.context.Unmap(copy, 0);
@@ -356,7 +364,7 @@ impl Cpu {
             self.context.Unmap(copy, 0);
             unlock?;
             buffer.SetCurrentLength(size as u32)?;
-            Ok(buffer)
+            Ok(Some(buffer))
         }
     }
 }
