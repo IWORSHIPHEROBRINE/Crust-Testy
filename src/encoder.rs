@@ -9,7 +9,6 @@ use windows::Win32::Graphics::Direct3D11::*;
 use windows::Win32::Graphics::Dxgi::Common::*;
 use windows::Win32::Media::MediaFoundation::*;
 use windows::Win32::System::Com::CoTaskMemFree;
-use windows::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_NORMAL};
 use windows::Win32::System::Variant::VARIANT;
 use windows::core::{Error, GUID, Interface, Result};
 
@@ -174,7 +173,6 @@ impl Encoder {
                 Kind::Chip { events: transform.cast()?, textures, wanted: 0 }
             } else {
                 // Encoding takes real CPU time here, so this thread must not outrank the game.
-                let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
                 Kind::Cpu(Cpu::new(device, &transform, width, height)?)
             };
 
