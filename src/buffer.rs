@@ -87,6 +87,11 @@ impl Buffer {
     pub fn set_format(&mut self, format: VideoFormat) {
         let format = Arc::new(format);
         self.video.clear();
+        // Audio from the previous capture session cannot belong to the new video timeline.
+        // Keep the initial audio collected before the first video format arrives.
+        if self.format.is_some() {
+            self.audio.clear();
+        }
         self.send(|| Event::Format(format.clone(), self.apart));
         self.format = Some(format);
     }
