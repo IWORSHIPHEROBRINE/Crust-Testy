@@ -127,11 +127,13 @@ pub fn mix(game: Packet, mic: &mut VecDeque<Packet>, volume: u32) -> Packet {
             // Keep the original Arc when there is no overlap. Copy only on the first
             // actual overlap, then reuse that allocation for the remaining mic packets.
             let data = mixed.get_or_insert_with(|| game.data.to_vec());
-            for (a, b) in data[to..].chunks_exact_mut(2).zip(m.data[from..].chunks_exact(2)) {
-                let voice = i16::from_le_bytes([b[0], b[1]]) as i32 * volume as i32 / 100;
-                let sum = (i16::from_le_bytes([a[0], a[1]]) as i32 + voice)
+            let (game_samples, _) = data[to..].as_chunks_mut::<2>();
+            let (mic_samples, _) = m.data[from..].as_chunks::<2>();
+            for (a, b) in game_samples.iter_mut().zip(mic_samples) {
+                let voice = i16::from_le_bytes(*b) as i32 * volume as i32 / 100;
+                let sum = (i16::from_le_bytes(*a) as i32 + voice)
                     .clamp(i16::MIN as i32, i16::MAX as i32);
-                a.copy_from_slice(&(sum as i16).to_le_bytes());
+                *a = (sum as i16).to_le_bytes();
             }
         }
     }
