@@ -465,6 +465,24 @@ mod tests {
     }
 
     #[test]
+    fn non_overlapping_microphone_audio_does_not_copy_game_samples() {
+        let data: Arc<[u8]> = vec![9; 1920].into();
+        let mic_data: Arc<[u8]> = vec![1; 1920].into();
+        let mut mic = VecDeque::from([Packet {
+            pts: SECOND,
+            key: false,
+            data: mic_data,
+        }]);
+        let mixed = mix(
+            Packet { pts: 0, key: false, data: data.clone() },
+            &mut mic,
+            100,
+        );
+        assert!(Arc::ptr_eq(&mixed.data, &data));
+        assert_eq!(mic.len(), 1, "future microphone packet remains available");
+    }
+
+    #[test]
     fn microphone_names_are_short() {
         assert_eq!(short_name("Microphone (NVIDIA Broadcast)"), "NVIDIA Broadcast");
         assert_eq!(short_name("Line In (Realtek)"), "Line In (Realtek)");
