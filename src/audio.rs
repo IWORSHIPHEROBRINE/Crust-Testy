@@ -121,7 +121,7 @@ pub fn mix(game: Packet, mic: &mut VecDeque<Packet>, volume: u32) -> Packet {
         for m in mic.iter() {
             let late = ((m.pts - game.pts) * RATE + SECOND / 2).div_euclid(SECOND) * BLOCK;
             let (to, from) = (late.max(0) as usize, (-late).max(0) as usize);
-            if to >= game.data.len() || from >= m.data.len() {
+            if game.data.len().saturating_sub(to) < 2 || m.data.len().saturating_sub(from) < 2 {
                 continue;
             }
             // Keep the original Arc when there is no overlap. Copy only on the first
