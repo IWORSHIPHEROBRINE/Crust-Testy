@@ -611,4 +611,13 @@ mod tests {
         assert_eq!(count, 0);
         assert_eq!(t.next(), 3600 * SECOND - SECOND / 10);
     }
+    #[test]
+    fn empty_microphone_preserves_game_packet_metadata() {
+        let data: Arc<[u8]> = vec![3, 4, 5, 6].into();
+        let game = Packet { pts: 123, key: true, data: data.clone() };
+        let mixed = mix(game, &mut VecDeque::new(), 100);
+        assert_eq!((mixed.pts, mixed.key), (123, true));
+        assert!(Arc::ptr_eq(&mixed.data, &data));
+    }
+
 }
