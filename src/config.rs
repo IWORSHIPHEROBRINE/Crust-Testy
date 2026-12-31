@@ -364,4 +364,9 @@ mod tests {
         assert_eq!(defaults(Path::new(".")).bitrate_mbps, 8);
     }
 
+    #[test]
+    fn cpu_profile_at_five_threads() {
+        assert_eq!(cpu_only_profile(5), (5, 24, (854, 480)));
+    }
+
 }
