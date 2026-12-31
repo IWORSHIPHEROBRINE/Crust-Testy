@@ -384,4 +384,9 @@ mod tests {
         assert_eq!(cpu_only_profile(16), (5, 24, (854, 480)));
     }
 
+    #[test]
+    fn video_size_accepts_uppercase_separator() {
+        assert_eq!(parse_size("1280X720"), Ok(Some((1280, 720))));
+    }
+
 }
