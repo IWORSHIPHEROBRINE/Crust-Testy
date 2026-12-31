@@ -326,4 +326,15 @@ mod tests {
         assert!(b.snapshot().is_none());
     }
 
+    #[test]
+    fn snapshot_preserves_video_format() {
+        let mut b = Buffer::new(5, false);
+        let format = VideoFormat { width: 1280, height: 720, fps: 60, bitrate: 8_000_000, hevc: false, header: vec![1, 2] };
+        b.set_format(format);
+        b.push_video(packet(0, true));
+        let s = b.snapshot().unwrap();
+        assert_eq!((s.format.width, s.format.height, s.format.fps), (1280, 720, 60));
+        assert_eq!(s.format.header, [1, 2]);
+    }
+
 }
